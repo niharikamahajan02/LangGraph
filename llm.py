@@ -6,58 +6,37 @@ llm = ChatOllama(
     temperature=0
 )
 
-#response = llm.invoke("Explain RAG in simple terms in ai")
+#create state
+class LLMState(TypedDict):
+    ques:str
+    ans:str
 
-#print(response.content)
-
-#define states
-class BMIState(TypedDict):
-    weight_kg: float
-    height: float
-    bmi: float
-
-#define graph
-graph = StateGraph(BMIState)
-
-
-def calculate_bmi_func(state: BMIState) -> BMIState:
-    weight = state["weight_kg"]
-    height = state["height"]
-    bmi = weight / (height ** 2)
-    state["bmi"] = bmi
+def quesans(state:LLMState)->LLMState:
+    ques=state['ques']
+    prmpt=f'answer the following question: {ques}'
+    res=llm.invoke(prmpt)
+    state['ans']=res.content
     return state
 
-def isfit_func(state:BMIState)-> BMIState:
-    bmi=state['bmi']
-    if bmi<18.5:
-        print("Underweight")
-    elif bmi<25:
-        print("Normal weight")
-    else:
-        print("Overweight")
-    return state
 
-#add nodes
-graph.add_node("calculate_bmi",calculate_bmi_func)
-graph.add_node("isfit",isfit_func)
+    
 
-#add edges
-graph.add_edge(START,"calculate_bmi")
-graph.add_edge("calculate_bmi","isfit")
-graph.add_edge("isfit",END)
+graph=StateGraph(LLMState)
+
+graph.add_node("llmc",quesans)
+
+graph.add_edge(START,"llmc")
+graph.add_edge("llmc",END)
+
+llm_wf=graph.compile()
+final_state=llm_wf.invoke({"ques":"whats capital of india"})
 
 
-
-#compile graph
-wf=graph.compile()
-
-
-#execute graph
-final_state=wf.invoke({"weight_kg": 70, "height": 1.75 }) # runnable ban gya hai 
 
 print(final_state)
+#print graph
 
-png_data = wf.get_graph().draw_mermaid_png()
+png_data = llm_wf.get_graph().draw_mermaid_png()
 
-with open("bmi_graph.png", "wb") as f:
+with open("llm_graph.png", "wb") as f:
     f.write(png_data)
