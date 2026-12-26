@@ -6,9 +6,9 @@ llm = ChatOllama(
     temperature=0
 )
 
-response = llm.invoke("Explain RAG in simple terms in ai")
+#response = llm.invoke("Explain RAG in simple terms in ai")
 
-print(response.content)
+#print(response.content)
 
 #define states
 class BMIState(TypedDict):
@@ -26,12 +26,25 @@ def calculate_bmi_func(state: BMIState) -> BMIState:
     bmi = weight / (height ** 2)
     state["bmi"] = bmi
     return state
+
+def isfit_func(state:BMIState)-> BMIState:
+    bmi=state['bmi']
+    if bmi<18.5:
+        print("Underweight")
+    elif bmi<25:
+        print("Normal weight")
+    else:
+        print("Overweight")
+    return state
+
 #add nodes
 graph.add_node("calculate_bmi",calculate_bmi_func)
+graph.add_node("isfit",isfit_func)
 
 #add edges
 graph.add_edge(START,"calculate_bmi")
-graph.add_edge("calculate_bmi",END)
+graph.add_edge("calculate_bmi","isfit")
+graph.add_edge("isfit",END)
 
 
 
@@ -43,3 +56,8 @@ wf=graph.compile()
 final_state=wf.invoke({"weight_kg": 70, "height": 1.75 }) # runnable ban gya hai 
 
 print(final_state)
+
+png_data = wf.get_graph().draw_mermaid_png()
+
+with open("bmi_graph.png", "wb") as f:
+    f.write(png_data)
